@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Interaktif AI (Gaya Modern)</title>
+    <style>
+        /* CSS Utama */
+        :root {
+            --primary-color: #007BFF; /* Biru utama */
+            --secondary-color: #f8f9fa; /* Putih/abu-abu terang */
+            --text-color: #333;
+            --correct-color: #28a745; /* Hijau */
+            --wrong-color: #dc3545; /* Merah */
+            --shadow-light: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: var(--shadow-light);
+            width: 100%;
+            max-width: 650px;
+            padding: 30px;
+            transition: all var(--transition-speed) ease-in-out;
+            overflow: hidden; /* Penting untuk transisi card */
+        }
+
+        /* Header dan Judul */
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        /* Tampilan Soal (Card) */
+        .question-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            min-height: 250px; /* Menjaga konsistensi tinggi saat transisi */
+            opacity: 0;
+            transform: translateX(100%);
+            transition: opacity var(--transition-speed) ease, transform var(--transition-speed) ease;
+        }
+
+        .question-card.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .question-card.transition-prev {
+            transform: translateX(-100%);
+        }
+
+        .question-card h2 {
+            font-size: 1.25em;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        /* Opsi Jawaban */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-label {
+            display: block;
+            padding: 12px 15px;
+            border-radius: 8px;
+            background-color: var(--secondary-color);
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            border: 1px solid #ddd;
+            font-size: 1em;
+            user-select: none;
+        }
+
+        .option-label:hover {
+            background-color: #e9ecef;
+            transform: translateY(-1px);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .options input[type="radio"] {
+            display: none; /* Sembunyikan radio button bawaan */
+        }
+
+        /* Gaya saat Opsi Dipilih */
+        .options input[type="radio"]:checked + .option-label {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 3px 6px rgba(0, 123, 255, 0.3);
+        }
+
+        /* Kontrol Navigasi */
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: background-color 0.2s, opacity 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-secondary {
+            background-color: #6c757d; /* Abu-abu sekunder */
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Tampilan Hasil */
+        #result-screen {
+            text-align: center;
+            padding: 30px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        #result-screen h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+
+        #final-score {
+            font-size: 3.5em;
+            color: var(--correct-color);
+            font-weight: bold;
+            display: block;
+            margin-bottom: 25px;
+        }
+
+        #result-message {
+            font-size: 1.2em;
+            color: var(--text-color);
+        }
+        
+        /* Loading/Status Bar */
+        #status-bar {
+            height: 8px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary-color);
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .question-number {
+            text-align: right;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+
+        /* Animasi */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsif */
+        @media (max-width: 500px) {
+            .quiz-container {
+                padding: 20px;
+            }
+
+            .btn {
+                padding: 10px 15px;
+                font-size: 0.9em;
+            }
+
+            .navigation {
+                flex-direction: column-reverse;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container" id="quiz-app">
+        <h1>Kuis Interaktif AI</h1>
+        
+        <div id="status-bar">
+            <div id="progress-bar"></div>
+        </div>
+
+        <div class="question-number" id="q-counter">Soal 1 dari 10</div>
+
+        <div id="question-area">
+            </div>
+
+        <div class="navigation" id="nav-controls">
+            <button class="btn btn-secondary" id="prev-btn" disabled>← Sebelumnya</button>
+            <button class="btn btn-primary" id="next-btn">Selanjutnya →</button>
+        </div>
+
+        <div id="result-screen" style="display: none;">
+            <h2>🎉 Kuis Selesai! 🎉</h2>
+            <span id="final-score"></span>
+            <p id="result-message"></p>
+            <button class="btn btn-primary" style="margin-top: 20px;" onclick="location.reload()">Ulangi Kuis</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. Data Soal
+        const quizData = [
+            {
+                question: "Apa singkatan dari AI?",
+                options: ["Artificial Intelligence", "Advanced Interactivity", "Automated Information", "Algorithmic Implementation"],
+                answer: "Artificial Intelligence"
+            },
+            {
+                question: "Bidang AI yang memungkinkan mesin belajar dari data tanpa diprogram secara eksplisit adalah...",
+                options: ["Robotics", "Natural Language Processing (NLP)", "Machine Learning (ML)", "Computer Vision"],
+                answer: "Machine Learning (ML)"
+            },
+            {
+                question: "Model AI yang dilatih dengan data dalam jumlah sangat besar sehingga dapat memahami dan menghasilkan teks disebut...",
+                options: ["Expert System", "Large Language Model (LLM)", "Reinforcement Learning", "Support Vector Machine"],
+                answer: "Large Language Model (LLM)"
+            },
+            {
+                question: "Contoh implementasi AI dalam kehidupan sehari-hari yang paling umum adalah...",
+                options: ["Microsoft Word", "Kalkulator Ilmiah", "Asisten Virtual (seperti Siri/Google Assistant)", "Mesin Cetak"],
+                answer: "Asisten Virtual (seperti Siri/Google Assistant)"
+            },
+            {
+                question: "Tes terkenal yang dirancang untuk menguji kemampuan mesin untuk menunjukkan perilaku cerdas yang setara dengan, atau tidak dapat dibedakan dari, manusia adalah...",
+                options: ["Turing Test", "Pascal Test", "Von Neumann Test", "Lovelace Test"],
+                answer: "Turing Test"
+            },
+            {
+                question: "Jenis pembelajaran mesin yang melibatkan agen mengambil tindakan di lingkungan untuk memaksimalkan hadiah adalah...",
+                options: ["Supervised Learning", "Unsupervised Learning", "Deep Learning", "Reinforcement Learning"],
+                answer: "Reinforcement Learning"
+            },
+            {
+                question: "Istilah untuk jaringan saraf tiruan dengan banyak lapisan tersembunyi (hidden layers) adalah...",
+                options: ["Small Data", "Deep Learning", "Narrow AI", "Fuzzy Logic"],
+                answer: "Deep Learning"
+            },
+            {
+                question: "Apa sebutan untuk AI yang dirancang untuk melakukan tugas tunggal atau sempit (misalnya: hanya bermain catur)?",
+                options: ["General AI", "Super AI", "Narrow AI", "Hybrid AI"],
+                answer: "Narrow AI"
+            },
+            {
+                question: "Apa masalah utama yang dihadapi oleh Computer Vision?",
+                options: ["Memahami bahasa manusia", "Mengidentifikasi dan memproses gambar/video", "Membuat robot bergerak", "Melakukan perhitungan matematis kompleks"],
+                answer: "Mengidentifikasi dan memproses gambar/video"
+            },
+            {
+                question: "Komponen kunci dalam jaringan saraf tiruan (Neural Networks) yang memproses input untuk menghasilkan output disebut...",
+                options: ["Hard Drive", "Transistor", "Neuron (Node)", "Sensor"],
+                answer: "Neuron (Node)"
+            }
+        ];
+
+        // 2. Variabel Status Kuis
+        let currentQuestionIndex = 0;
+        // Array untuk menyimpan jawaban pengguna, diinisialisasi dengan null untuk setiap soal
+        const userAnswers = Array(quizData.length).fill(null); 
+        
+        // 3. Elemen DOM
+        const questionArea = document.getElementById('question-area');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const quizContainer = document.getElementById('quiz-app');
+        const resultScreen = document.getElementById('result-screen');
+        const qCounter = document.getElementById('q-counter');
+        const progressBar = document.getElementById('progress-bar');
+        const totalQuestions = quizData.length;
+
+        // 4. Fungsi Utama
+        
+        // Menampilkan soal berdasarkan indeks
+        function renderQuestion(index, direction = 'next') {
+            const questionData = quizData[index];
+            const currentAnswer = userAnswers[index];
+            
+            // Siapkan card baru
+            const newCard = document.createElement('div');
+            newCard.classList.add('question-card');
+            
+            // Isi konten card
+            newCard.innerHTML = `
+                <h2>${index + 1}. ${questionData.question}</h2>
+                <div class="options">
+                    ${questionData.options.map((option, i) => `
+                        <div>
+                            <input type="radio" id="q${index}-opt${i}" name="q${index}" value="${option}" ${currentAnswer === option ? 'checked' : ''}>
+                            <label for="q${index}-opt${i}" class="option-label">${['A', 'B', 'C', 'D'][i]}. ${option}</label>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            // Tambahkan event listener untuk menyimpan jawaban saat opsi dipilih
+            newCard.querySelectorAll('input[type="radio"]').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    userAnswers[index] = e.target.value;
+                    updateNavigationButtons();
+                });
+            });
+
+            // 5. Efek Transisi
+            const oldCard = questionArea.querySelector('.question-card');
+            if (oldCard) {
+                // Tentukan arah transisi
+                const exitClass = direction === 'next' ? 'transition-prev' : 'transition-next';
+                oldCard.classList.remove('active');
+                oldCard.classList.add(exitClass);
+
+                // Hapus card lama setelah transisi selesai
+                setTimeout(() => {
+                    questionArea.innerHTML = '';
+                    
+                    // Masukkan card baru dan aktifkan
+                    questionArea.appendChild(newCard);
+                    setTimeout(() => newCard.classList.add('active'), 50); // Jeda kecil untuk memicu transisi
+                    
+                    // Pastikan card lama benar-benar hilang dari DOM
+                    if (oldCard.parentNode) oldCard.parentNode.removeChild(oldCard);
+                }, 300); // Sesuaikan dengan transition-speed di CSS
+            } else {
+                // Tampilan pertama kali
+                questionArea.appendChild(newCard);
+                setTimeout(() => newCard.classList.add('active'), 50);
+            }
+            
+            // Perbarui tampilan elemen status
+            updateStatusElements(index);
+        }
+
+        // Memperbarui tombol dan status
+        function updateStatusElements(index) {
+            // Update Nomor Soal
+            qCounter.textContent = `Soal ${index + 1} dari ${totalQuestions}`;
+
+            // Update Progress Bar
+            const progress = ((index + 1) / totalQuestions) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Update status tombol
+            prevBtn.disabled = index === 0;
+            
+            // Jika di soal terakhir, tombol 'Selanjutnya' menjadi 'Selesai'
+            if (index === totalQuestions - 1) {
+                nextBtn.textContent = 'Selesai & Cek Skor';
+            } else {
+                nextBtn.textContent = 'Selanjutnya →';
+            }
+
+            // Tombol 'Selanjutnya' hanya aktif jika sudah ada jawaban
+            updateNavigationButtons();
+        }
+
+        // Mengaktifkan/menonaktifkan tombol 'Selanjutnya' berdasarkan jawaban
+        function updateNavigationButtons() {
+            nextBtn.disabled = userAnswers[currentQuestionIndex] === null && currentQuestionIndex < totalQuestions - 1;
+        }
+
+        // Menghitung dan menampilkan hasil akhir
+        function showResults() {
+            let score = 0;
+            for (let i = 0; i < totalQuestions; i++) {
+                if (userAnswers[i] === quizData[i].answer) {
+                    score++;
+                }
+            }
+
+            const percentage = (score / totalQuestions) * 100;
+            let message = '';
+            
+            if (percentage >= 80) {
+                message = "Performa luar biasa! Anda memiliki pemahaman yang kuat tentang AI. 🧠💡";
+            } else if (percentage >= 50) {
+                message = "Kerja bagus! Pemahaman yang baik, terus tingkatkan! 👍";
+            } else {
+                message = "Terus belajar! AI adalah bidang yang luas dan menarik. 📚";
+            }
+
+            // Sembunyikan kuis, tampilkan hasil
+            questionArea.style.display = 'none';
+            document.getElementById('nav-controls').style.display = 'none';
+            document.getElementById('q-counter').style.display = 'none';
+            document.getElementById('status-bar').style.display = 'none';
+            
+            resultScreen.style.display = 'block';
+            document.getElementById('final-score').textContent = `${score} / ${totalQuestions}`;
+            document.getElementById('result-message').textContent = message;
+            
+            // Ubah warna skor berdasarkan hasil
+            const scoreElement = document.getElementById('final-score');
+            if (percentage >= 80) scoreElement.style.color = varToCss('--correct-color');
+            else if (percentage >= 50) scoreElement.style.color = varToCss('--primary-color');
+            else scoreElement.style.color = varToCss('--wrong-color');
+        }
+
+        // Helper untuk mendapatkan nilai variabel CSS
+        function varToCss(varName) {
+            return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+        }
+
+        // 6. Event Listeners Navigasi
+
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < totalQuestions - 1) {
+                // Pindah ke soal berikutnya
+                currentQuestionIndex++;
+                renderQuestion(currentQuestionIndex, 'next');
+            } else {
+                // Soal terakhir, tampilkan hasil
+                showResults();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                // Pindah ke soal sebelumnya
+                currentQuestionIndex--;
+                renderQuestion(currentQuestionIndex, 'prev');
+            }
+        });
+
+        // 7. Inisialisasi Kuis
+        document.addEventListener('DOMContentLoaded', () => {
+            // Tampilkan soal pertama saat halaman dimuat
+            renderQuestion(currentQuestionIndex);
+        });
+    </script>
+</body>
+</html>
